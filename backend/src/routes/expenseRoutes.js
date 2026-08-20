@@ -2,11 +2,12 @@ const express = require('express');
 const multer = require('multer');
 const {
   createExpense,
+  updateExpense,
   listGroupExpenses,
   deleteExpense,
   scanReceipt,
 } = require('../controllers/expenseController');
-const { createExpenseValidator } = require('../validators/expenseValidator');
+const { createExpenseValidator, updateExpenseValidator } = require('../validators/expenseValidator');
 const validate = require('../middleware/validate');
 const { protect } = require('../middleware/authMiddleware');
 
@@ -26,6 +27,7 @@ router.use(protect);
 
 router.post('/', createExpenseValidator, validate, createExpense);
 router.get('/group/:groupId', listGroupExpenses);
+router.patch('/:expenseId', updateExpenseValidator, validate, updateExpense);
 router.delete('/:expenseId', deleteExpense);
 router.post('/scan-receipt', upload.single('receipt'), scanReceipt);
 

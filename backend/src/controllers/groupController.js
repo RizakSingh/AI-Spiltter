@@ -1,6 +1,7 @@
 const Group = require('../models/Group');
 const ApiError = require('../utils/apiError');
 const asyncHandler = require('../utils/asyncHandler');
+const { emitToGroup } = require('../config/socket');
 
 const createGroup = asyncHandler(async (req, res) => {
   const { name, description } = req.body;
@@ -43,6 +44,8 @@ const joinGroup = asyncHandler(async (req, res) => {
   group.members.push(req.user.id);
   await group.save();
 
+  emitToGroup(group._id.toString(), 'group:member-joined', { userId: req.user.id });
+
   res.json({ success: true, data: group });
 });
 
@@ -58,6 +61,8 @@ const removeMember = asyncHandler(async (req, res) => {
 
   group.members = group.members.filter((m) => m.toString() !== memberId);
   await group.save();
+
+  emitToGroup(groupId, 'group:member-removed', { memberId });
 
   res.json({ success: true, data: group });
 });

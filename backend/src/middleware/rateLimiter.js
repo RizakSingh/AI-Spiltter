@@ -17,4 +17,13 @@ const authLimiter = rateLimit({
   message: { success: false, message: 'Too many auth attempts, please try again later.' },
 });
 
-module.exports = { apiLimiter, authLimiter };
+// AI chat calls cost money and take longer - keep it well below the general API limit.
+const chatLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 15,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: 'Too many chat messages, please slow down.' },
+});
+
+module.exports = { apiLimiter, authLimiter, chatLimiter };

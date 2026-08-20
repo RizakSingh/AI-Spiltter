@@ -1,8 +1,7 @@
-const Expense = require('../models/Expense');
 const Group = require('../models/Group');
 const ApiError = require('../utils/apiError');
 const asyncHandler = require('../utils/asyncHandler');
-const { calculateSettlement } = require('../services/settlementService');
+const { getGroupSettlement } = require('../services/financeService');
 const {
   getCachedSettlement,
   setCachedSettlement,
@@ -22,9 +21,7 @@ const getSettlement = asyncHandler(async (req, res) => {
     return res.json({ success: true, data: cached, cached: true });
   }
 
-  const expenses = await Expense.find({ group: groupId });
-  const result = calculateSettlement(expenses);
-
+  const result = await getGroupSettlement(groupId);
   await setCachedSettlement(groupId, result);
 
   res.json({ success: true, data: result, cached: false });
