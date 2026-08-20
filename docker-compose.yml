@@ -13,6 +13,8 @@ services:
       - JWT_ACCESS_SECRET=${JWT_ACCESS_SECRET:-dev_access_secret}
       - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-dev_refresh_secret}
       - CLIENT_URL=${CLIENT_URL:-http://localhost:5173}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - ANTHROPIC_CHAT_MODEL=${ANTHROPIC_CHAT_MODEL:-claude-opus-5}
     depends_on:
       - mongo
       - redis

@@ -60,7 +60,7 @@ export default function Login() {
             <button
               type="button"
               onClick={() => setShowPassword((s) => !s)}
-              className="absolute right-3 top-[34px] text-xs font-medium text-white/40 hover:text-white/70"
+              className="absolute right-3 top-8.5 text-xs font-medium text-white/40 hover:text-white/70"
             >
               {showPassword ? 'Hide' : 'Show'}
             </button>

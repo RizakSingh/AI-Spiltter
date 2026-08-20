@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
+import { SocketProvider } from './context/SocketContext';
 import GradientBackground from './components/ui/GradientBackground';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
@@ -43,8 +44,10 @@ export default function App() {
     <BrowserRouter>
       <ToastProvider>
         <AuthProvider>
-          <GradientBackground />
-          <AppRoutes />
+          <SocketProvider>
+            <GradientBackground />
+            <AppRoutes />
+          </SocketProvider>
         </AuthProvider>
       </ToastProvider>
     </BrowserRouter>

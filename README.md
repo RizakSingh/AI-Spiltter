@@ -1,26 +1,37 @@
 # Expense Splitter — Smart Settlement Optimizer
 
-A full-stack MERN application that splits group expenses and computes the
-**minimum number of transactions** needed to settle everyone up, using a
-greedy debt-simplification algorithm.
+A full-stack MERN application that splits group expenses, settles them up in
+real time, and computes the **minimum number of transactions** needed to
+square everyone away using a greedy debt-simplification algorithm — with an
+in-app AI assistant that can answer balance questions and act on your behalf
+using the exact same permission rules as the REST API.
 
 ## Features
 
 - **JWT auth** with access + revocable refresh tokens (stored hashed in DB)
 - **Groups**: create, join via invite code (one-click copy), remove members (creator-only)
 - **Expenses**: equal / percentage / exact splitting with live share validation,
-  categorized, paginated history, payer-only delete
-- **AI receipt scanning** (Claude Vision API) — upload a photo and auto-fill
-  amount/category/description; degrades gracefully to manual entry if unconfigured
+  categorized, paginated + filterable (category/search) history, payer-only
+  edit and delete
+- **Settle-up payment ledger**: record real-world payments between members so
+  debts actually clear, not just get recalculated forever
 - **Settlement engine**: O(n log n) debt-simplification algorithm — minimizes
   transaction count instead of naive pairwise settling
-- **Redis caching** of settlement results (invalidated on new/deleted expenses)
-- **Security**: helmet, rate limiting (stricter on auth routes), NoSQL-injection
-  sanitization, bcrypt password hashing
+- **Live updates everywhere** (Socket.IO): every member viewing a group sees
+  new expenses, edits, deletes, and payments the instant they happen — no refresh
+- **AI chat assistant** (Claude, tool use): ask "how much do I owe?", "what
+  did we spend on food?", or tell it to log an expense / record a payment in
+  plain English
+- **AI receipt scanning** (Claude Vision) — upload a photo and auto-fill
+  amount/category/description; degrades gracefully to manual entry if unconfigured
+- **Redis caching** of settlement results (invalidated on new/deleted expenses/payments)
+- **Security**: helmet, rate limiting (stricter on auth + AI chat routes),
+  NoSQL-injection sanitization, bcrypt password hashing
 - **Swagger/OpenAPI docs** at `/api-docs`
 - **Structured logging** (winston) + morgan HTTP logs
 - **Dockerized** end-to-end: backend, frontend (nginx), MongoDB, Redis via `docker-compose`
-- **Tests**: Jest unit tests for the settlement algorithm and split-resolution logic
+- **Tests**: Jest unit tests for the settlement algorithm, split-resolution
+  logic, and the settle-up-payment math
 - **Graceful shutdown** on SIGTERM/SIGINT (safe for zero-downtime deploys)
 
 ## UI
@@ -41,12 +52,51 @@ validator, a receipt-scan upload, paginated expense history with payer-only
 delete, member management for the group creator, and a settlement panel that
 renders each payoff as a from → to card with avatars.
 
+## AI Assistant
+
+Each group has a floating chat widget (bottom-right, on the group page) backed
+by Claude with tool use. It can:
+
+- **Answer questions grounded in real data** — it's instructed to always call
+  a `get_group_summary` tool before stating any balance, instead of trusting
+  numbers from earlier in the conversation.
+- **Add an expense** or **record a settle-up payment** when you explicitly ask
+  it to ("add a ₹500 dinner split equally", "mark that I paid Rahul ₹300") —
+  parsed into a structured tool call, not a raw DB write.
+
+The assistant has **no privileged access**: `add_expense` and `record_payment`
+call the exact same service functions the REST controllers use
+(`expenseService`, `paymentService`), so it's bound by the same membership and
+authorization checks a human hitting the API directly would face — e.g. it
+can't record a payment on behalf of two other members, and it can't touch a
+group you're not in. See `backend/src/services/aiAssistantService.js`.
+
+Requires `ANTHROPIC_API_KEY` in `backend/.env` (optional model override via
+`ANTHROPIC_CHAT_MODEL`, default `claude-opus-5`). Without a key, the chat
+endpoint still responds — it just explains the assistant isn't configured,
+same graceful-degradation pattern as receipt scanning.
+
+## Real-Time Layer
+
+A Socket.IO server (`backend/src/config/socket.js`) sits alongside the REST
+API. Sockets authenticate with the **same JWT** the REST API uses — not a
+separate trust boundary — and joining a group's room re-checks membership
+server-side before the join succeeds, so you can't eavesdrop on a group's
+live feed just by knowing its ID.
+
+Every mutation (`expense:created/updated/deleted`, `payment:recorded/deleted`,
+`group:member-joined/removed`) is broadcast from the **service layer**, not
+the controllers — so it fires identically whether the change came from the
+REST API, another tab, or the AI assistant's tool calls. No dual code paths
+to keep in sync.
+
 ## Tech Stack
 
 | Layer | Tech |
 |---|---|
-| Frontend | React 18, React Router, Axios, Vite, Tailwind CSS v4 |
-| Backend | Node.js, Express |
+| Frontend | React 18, React Router, Axios, Vite, Tailwind CSS v4, Socket.IO client |
+| Backend | Node.js, Express, Socket.IO |
+| AI | Claude (`@anthropic-ai/sdk`) — tool use for the chat assistant, vision for receipt OCR |
 | Database | MongoDB (Mongoose) |
 | Cache | Redis (ioredis) |
 | Auth | JWT (access + refresh), bcrypt |
@@ -63,12 +113,16 @@ docker compose up --build
 - API docs: http://localhost:5000/api-docs
 - Frontend: http://localhost:5173
 
+Set `ANTHROPIC_API_KEY` in your shell (or a `.env` next to `docker-compose.yml`)
+before `up` if you want the AI assistant / receipt scanning to actually call
+Claude — otherwise both features degrade gracefully.
+
 ## Manual Setup
 
 ### Backend
 ```bash
 cd backend
-cp .env.example .env       # edit secrets
+cp .env.example .env       # edit secrets + ANTHROPIC_API_KEY (optional)
 npm install
 npm run dev                 # requires local MongoDB + Redis running
 ```
@@ -114,3 +168,16 @@ pages/context/services.
   protection) vs general API traffic
 - **Pagination**: expense history is paginated at the DB level, not loaded
   in full — matters once groups accumulate thousands of expenses
+- **Payments as pseudo-expenses**: a recorded settle-up payment (`from` pays
+  `to` some amount) is mathematically identical to an expense paid entirely
+  by one person for one person. `financeService` feeds payments straight into
+  `calculateSettlement` alongside real expenses — zero special-casing needed
+  in the settlement algorithm itself
+- **AI agent, least privilege**: the chat assistant's tools call the same
+  `expenseService`/`paymentService` functions the REST layer uses, so it can
+  never do more than the logged-in user could do by hand — no separate,
+  more-trusted code path for AI-driven writes
+- **Sockets share the REST trust boundary**: the Socket.IO handshake verifies
+  the same JWT as `protect` middleware, and joining a group's room re-checks
+  membership server-side — a socket is just another authenticated client, not
+  a separate security model to maintain
