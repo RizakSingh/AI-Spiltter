@@ -23,11 +23,12 @@ export default function Navbar() {
           <div className="flex items-center gap-3">
             <button
               onClick={() => setProfileOpen(true)}
-              className="hidden items-center gap-2 rounded-full py-1 pl-1 pr-3 hover:bg-white/5 sm:flex"
-              title="Payment settings"
+              className="flex items-center gap-2 rounded-full border border-white/10 bg-white/5 py-1 pl-1 pr-3 hover:border-brand-400/40 hover:bg-white/10"
+              title="Payment settings — add your UPI ID"
             >
               <Avatar name={user.name} size="sm" />
-              <span className="text-sm text-white/70">{user.name}</span>
+              <span className="hidden text-sm text-white/70 sm:inline">{user.name}</span>
+              <span aria-hidden="true">⚙️</span>
             </button>
             <Button variant="secondary" size="sm" onClick={logout}>
               Logout

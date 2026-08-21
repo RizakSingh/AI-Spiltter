@@ -96,6 +96,20 @@ the controllers — so it fires identically whether the change came from the
 REST API, another tab, or the AI assistant's tool calls. No dual code paths
 to keep in sync.
 
+## Demo Data
+
+New database, nothing to look at? Seed it with a couple of realistic groups
+(4 users, two groups, several expenses across all three split types, a
+settle-up payment) over the real HTTP API:
+
+```bash
+cd backend
+npm run seed              # defaults to BASE_URL=http://localhost:5000/api
+```
+
+Prints login credentials for each seeded user at the end (all use password
+`password123`) — log in and the dashboard/settlement panel won't be empty.
+
 ## Tech Stack
 
 | Layer | Tech |
