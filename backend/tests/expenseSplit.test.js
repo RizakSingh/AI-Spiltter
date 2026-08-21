@@ -1,19 +1,4 @@
-// Note: this tests the pure split-resolution logic pattern used in
-// expenseController.resolveSplit (re-implemented here for isolated testing
-// since it's not exported - in a real repo you'd extract it into a service).
-
-function resolveSplit(amount, splitType, splitAmong) {
-  if (splitType === 'percentage') {
-    const totalPct = splitAmong.reduce((sum, s) => sum + s.share, 0);
-    if (Math.abs(totalPct - 100) > 0.01) throw new Error('must total 100');
-    return splitAmong.map((s) => ({
-      user: s.user,
-      share: Math.round(((s.share / 100) * amount) * 100) / 100,
-    }));
-  }
-  const perHead = Math.round((amount / splitAmong.length) * 100) / 100;
-  return splitAmong.map((s) => ({ user: s.user, share: perHead }));
-}
+const { resolveSplit } = require('../src/services/expenseService');
 
 describe('Expense split resolution', () => {
   test('equal split divides amount evenly', () => {
@@ -38,5 +23,25 @@ describe('Expense split resolution', () => {
         { user: 'B', share: 20 },
       ])
     ).toThrow();
+  });
+
+  test('exact split passes shares through unchanged when they total the amount', () => {
+    const result = resolveSplit(150, 'exact', [
+      { user: 'A', share: 100 },
+      { user: 'B', share: 50 },
+    ]);
+    expect(result).toEqual([
+      { user: 'A', share: 100 },
+      { user: 'B', share: 50 },
+    ]);
+  });
+
+  test('exact split rejects shares that do not total the amount', () => {
+    expect(() =>
+      resolveSplit(150, 'exact', [
+        { user: 'A', share: 100 },
+        { user: 'B', share: 40 },
+      ])
+    ).toThrow(/must add up to the total amount/i);
   });
 });

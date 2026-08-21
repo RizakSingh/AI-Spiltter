@@ -1,5 +1,7 @@
 # Expense Splitter — Smart Settlement Optimizer
 
+[![CI](https://github.com/RizakSingh/AI-Spiltter/actions/workflows/ci.yml/badge.svg)](https://github.com/RizakSingh/AI-Spiltter/actions/workflows/ci.yml)
+
 A full-stack MERN application that splits group expenses, settles them up in
 real time, and computes the **minimum number of transactions** needed to
 square everyone away using a greedy debt-simplification algorithm — with an
@@ -31,7 +33,11 @@ using the exact same permission rules as the REST API.
 - **Structured logging** (winston) + morgan HTTP logs
 - **Dockerized** end-to-end: backend, frontend (nginx), MongoDB, Redis via `docker-compose`
 - **Tests**: Jest unit tests for the settlement algorithm, split-resolution
-  logic, and the settle-up-payment math
+  logic, settle-up-payment math, payment authorization rules, membership
+  checks, and Socket.IO room gating — all pure functions, no DB/Redis needed
+  to run them
+- **CI**: GitHub Actions runs the backend test suite and a frontend
+  production build on every push/PR
 - **Graceful shutdown** on SIGTERM/SIGINT (safe for zero-downtime deploys)
 
 ## UI

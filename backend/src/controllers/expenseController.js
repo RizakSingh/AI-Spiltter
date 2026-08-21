@@ -2,7 +2,7 @@ const Expense = require('../models/Expense');
 const ApiError = require('../utils/apiError');
 const asyncHandler = require('../utils/asyncHandler');
 const { addExpense, editExpense } = require('../services/expenseService');
-const { extractReceiptData } = require('../services/ocrService');
+const { extractReceiptData, extractReceiptItems } = require('../services/ocrService');
 const { invalidateSettlementCache } = require('../services/cacheService');
 const { emitToGroup } = require('../config/socket');
 
@@ -97,4 +97,25 @@ const scanReceipt = asyncHandler(async (req, res) => {
   });
 });
 
-module.exports = { createExpense, updateExpense, listGroupExpenses, deleteExpense, scanReceipt };
+// Itemized bill upload -> line items the frontend can assign to members
+// individually ("who had what"), instead of one equal/exact guess.
+const parseReceiptItems = asyncHandler(async (req, res) => {
+  if (!req.file) throw new ApiError(400, 'No receipt image uploaded');
+
+  const base64 = req.file.buffer.toString('base64');
+  const extracted = await extractReceiptItems(base64, req.file.mimetype);
+
+  res.json({
+    success: true,
+    data: extracted || { message: 'Itemized scanning not configured; enter items manually', items: [] },
+  });
+});
+
+module.exports = {
+  createExpense,
+  updateExpense,
+  listGroupExpenses,
+  deleteExpense,
+  scanReceipt,
+  parseReceiptItems,
+};

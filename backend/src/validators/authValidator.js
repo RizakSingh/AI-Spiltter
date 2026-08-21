@@ -11,4 +11,12 @@ const loginValidator = [
   body('password').notEmpty().withMessage('Password is required'),
 ];
 
-module.exports = { signupValidator, loginValidator };
+const updateProfileValidator = [
+  body('upiId')
+    .optional({ checkFalsy: true })
+    .trim()
+    .matches(/^[a-zA-Z0-9.\-_]{2,64}@[a-zA-Z][a-zA-Z0-9]{1,64}$/)
+    .withMessage('Enter a valid UPI ID, e.g. name@bank'),
+];
+
+module.exports = { signupValidator, loginValidator, updateProfileValidator };

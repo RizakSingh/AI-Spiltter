@@ -6,6 +6,7 @@ const {
   listGroupExpenses,
   deleteExpense,
   scanReceipt,
+  parseReceiptItems,
 } = require('../controllers/expenseController');
 const { createExpenseValidator, updateExpenseValidator } = require('../validators/expenseValidator');
 const validate = require('../middleware/validate');
@@ -30,5 +31,6 @@ router.get('/group/:groupId', listGroupExpenses);
 router.patch('/:expenseId', updateExpenseValidator, validate, updateExpense);
 router.delete('/:expenseId', deleteExpense);
 router.post('/scan-receipt', upload.single('receipt'), scanReceipt);
+router.post('/parse-receipt-items', upload.single('receipt'), parseReceiptItems);
 
 module.exports = router;

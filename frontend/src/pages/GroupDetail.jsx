@@ -6,6 +6,8 @@ import { useToast } from '../context/ToastContext';
 import { useSocket } from '../context/SocketContext';
 import Navbar from '../components/Navbar';
 import ChatAssistant from '../components/ChatAssistant';
+import ItemizedBillSplitter from '../components/ItemizedBillSplitter';
+import UpiPayModal from '../components/UpiPayModal';
 import GlassCard from '../components/ui/GlassCard';
 import Button from '../components/ui/Button';
 import { Input, Select } from '../components/ui/Input';
@@ -41,6 +43,8 @@ export default function GroupDetail() {
   const [adding, setAdding] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [settlingId, setSettlingId] = useState(null);
+  const [itemizerOpen, setItemizerOpen] = useState(false);
+  const [upiTarget, setUpiTarget] = useState(null);
 
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState('');
@@ -427,6 +431,10 @@ export default function GroupDetail() {
                   onChange={(e) => handleReceipt(e.target.files?.[0])}
                 />
               </label>
+
+              <Button type="button" variant="secondary" onClick={() => setItemizerOpen(true)}>
+                🧾 Split an itemized bill
+              </Button>
             </div>
           </form>
         </GlassCard>
@@ -550,15 +558,21 @@ export default function GroupDetail() {
                         <Avatar name={memberName(t.to)} size="sm" />
                         <span className="font-medium text-white">{memberName(t.to)}</span>
                         {canSettle && (
-                          <Button
-                            size="sm"
-                            variant="secondary"
-                            className="ml-auto"
-                            loading={settlingId === key}
-                            onClick={() => markAsPaid(t)}
-                          >
-                            Mark as paid
-                          </Button>
+                          <div className="ml-auto flex gap-2">
+                            {t.from === user.id && (
+                              <Button size="sm" variant="secondary" onClick={() => setUpiTarget(t)}>
+                                Pay via UPI
+                              </Button>
+                            )}
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              loading={settlingId === key}
+                              onClick={() => markAsPaid(t)}
+                            >
+                              Mark as paid
+                            </Button>
+                          </div>
                         )}
                       </li>
                     );
@@ -597,6 +611,27 @@ export default function GroupDetail() {
       </main>
 
       <ChatAssistant groupId={groupId} onAction={handleAssistantActions} />
+
+      <ItemizedBillSplitter
+        open={itemizerOpen}
+        onClose={() => setItemizerOpen(false)}
+        groupId={groupId}
+        members={group.members}
+        onCreated={() => {
+          loadExpenses(1);
+          setSettlement(null);
+        }}
+      />
+
+      <UpiPayModal
+        open={Boolean(upiTarget)}
+        onClose={() => setUpiTarget(null)}
+        payeeName={upiTarget ? memberName(upiTarget.to) : ''}
+        payeeUpiId={upiTarget ? group.members.find((m) => m._id === upiTarget.to)?.upiId : null}
+        amount={upiTarget?.amount || 0}
+        note={`Settling up in ${group.name}`}
+        onConfirm={() => upiTarget && markAsPaid(upiTarget)}
+      />
     </div>
   );
 }

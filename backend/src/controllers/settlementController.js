@@ -1,6 +1,7 @@
 const Group = require('../models/Group');
 const ApiError = require('../utils/apiError');
 const asyncHandler = require('../utils/asyncHandler');
+const { isMember } = require('../utils/membership');
 const { getGroupSettlement } = require('../services/financeService');
 const {
   getCachedSettlement,
@@ -13,8 +14,7 @@ const getSettlement = asyncHandler(async (req, res) => {
   const group = await Group.findById(groupId);
   if (!group) throw new ApiError(404, 'Group not found');
 
-  const isMember = group.members.some((m) => m.toString() === req.user.id);
-  if (!isMember) throw new ApiError(403, 'You are not a member of this group');
+  if (!isMember(group.members, req.user.id)) throw new ApiError(403, 'You are not a member of this group');
 
   const cached = await getCachedSettlement(groupId);
   if (cached) {

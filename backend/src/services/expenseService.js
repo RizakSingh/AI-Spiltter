@@ -1,6 +1,7 @@
 const Expense = require('../models/Expense');
 const Group = require('../models/Group');
 const ApiError = require('../utils/apiError');
+const { isMember } = require('../utils/membership');
 const { invalidateSettlementCache } = require('./cacheService');
 const { emitToGroup } = require('../config/socket');
 
@@ -36,8 +37,7 @@ async function addExpense(groupId, actingUserId, { amount, description, category
   const group = await Group.findById(groupId);
   if (!group) throw new ApiError(404, 'Group not found');
 
-  const isMember = group.members.some((m) => m.toString() === actingUserId);
-  if (!isMember) throw new ApiError(403, 'You are not a member of this group');
+  if (!isMember(group.members, actingUserId)) throw new ApiError(403, 'You are not a member of this group');
 
   const resolvedSplit = resolveSplit(amount, splitType, splitAmong);
 

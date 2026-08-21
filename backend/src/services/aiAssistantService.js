@@ -12,6 +12,7 @@ const Anthropic = require('@anthropic-ai/sdk');
 const Group = require('../models/Group');
 const Expense = require('../models/Expense');
 const ApiError = require('../utils/apiError');
+const { isMember } = require('../utils/membership');
 const logger = require('../utils/logger');
 const { addExpense } = require('./expenseService');
 const { recordPayment } = require('./paymentService');
@@ -228,8 +229,7 @@ async function runAssistant({ groupId, userId, history }) {
   const group = await Group.findById(groupId).populate('members', 'name email');
   if (!group) throw new ApiError(404, 'Group not found');
 
-  const isMember = group.members.some((m) => m._id.toString() === userId);
-  if (!isMember) throw new ApiError(403, 'You are not a member of this group');
+  if (!isMember(group.members, userId)) throw new ApiError(403, 'You are not a member of this group');
 
   const anthropic = getClient();
   if (!anthropic) {

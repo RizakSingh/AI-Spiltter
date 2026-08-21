@@ -1,6 +1,7 @@
 const Group = require('../models/Group');
 const ApiError = require('../utils/apiError');
 const asyncHandler = require('../utils/asyncHandler');
+const { isMember } = require('../utils/membership');
 const { emitToGroup } = require('../config/socket');
 
 const createGroup = asyncHandler(async (req, res) => {
@@ -22,11 +23,10 @@ const listMyGroups = asyncHandler(async (req, res) => {
 });
 
 const getGroup = asyncHandler(async (req, res) => {
-  const group = await Group.findById(req.params.groupId).populate('members', 'name email');
+  const group = await Group.findById(req.params.groupId).populate('members', 'name email upiId');
   if (!group) throw new ApiError(404, 'Group not found');
 
-  const isMember = group.members.some((m) => m._id.toString() === req.user.id);
-  if (!isMember) throw new ApiError(403, 'You are not a member of this group');
+  if (!isMember(group.members, req.user.id)) throw new ApiError(403, 'You are not a member of this group');
 
   res.json({ success: true, data: group });
 });

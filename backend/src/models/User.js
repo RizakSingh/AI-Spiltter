@@ -14,6 +14,9 @@ const userSchema = new mongoose.Schema(
     },
     passwordHash: { type: String, required: true, select: false },
     avatarUrl: { type: String, default: null },
+    // UPI VPA (e.g. "name@bank") - lets other members generate a scannable
+    // payment QR/deep-link for settling up with this person.
+    upiId: { type: String, default: '', trim: true },
   },
   { timestamps: true }
 );

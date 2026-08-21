@@ -1,6 +1,7 @@
 const { Server } = require('socket.io');
 const jwt = require('jsonwebtoken');
 const Group = require('../models/Group');
+const { isMember } = require('../utils/membership');
 const logger = require('../utils/logger');
 
 let io = null;
@@ -28,8 +29,9 @@ function initSocket(httpServer) {
     socket.on('group:join', async (groupId, ack) => {
       try {
         const group = await Group.findById(groupId).select('members');
-        const isMember = group?.members.some((m) => m.toString() === socket.userId);
-        if (!isMember) return ack?.({ ok: false, error: 'Not a member of this group' });
+        if (!group || !isMember(group.members, socket.userId)) {
+          return ack?.({ ok: false, error: 'Not a member of this group' });
+        }
 
         socket.join(`group:${groupId}`);
         ack?.({ ok: true });

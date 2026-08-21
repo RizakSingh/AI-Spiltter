@@ -34,7 +34,7 @@ const signup = asyncHandler(async (req, res) => {
   res.status(201).json({
     success: true,
     data: {
-      user: { id: user._id, name: user.name, email: user.email },
+      user: { id: user._id, name: user.name, email: user.email, upiId: user.upiId },
       accessToken,
       refreshToken,
     },
@@ -62,11 +62,24 @@ const login = asyncHandler(async (req, res) => {
   res.json({
     success: true,
     data: {
-      user: { id: user._id, name: user.name, email: user.email },
+      user: { id: user._id, name: user.name, email: user.email, upiId: user.upiId },
       accessToken,
       refreshToken,
     },
   });
+});
+
+const updateProfile = asyncHandler(async (req, res) => {
+  const { upiId } = req.body;
+
+  const user = await User.findByIdAndUpdate(
+    req.user.id,
+    { upiId: upiId ?? '' },
+    { new: true }
+  );
+  if (!user) throw new ApiError(404, 'User not found');
+
+  res.json({ success: true, data: { id: user._id, name: user.name, email: user.email, upiId: user.upiId } });
 });
 
 const refresh = asyncHandler(async (req, res) => {
@@ -92,4 +105,4 @@ const logout = asyncHandler(async (req, res) => {
   res.json({ success: true, message: 'Logged out' });
 });
 
-module.exports = { signup, login, refresh, logout };
+module.exports = { signup, login, refresh, logout, updateProfile };
