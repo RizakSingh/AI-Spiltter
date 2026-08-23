@@ -3,35 +3,8 @@ version: '3.8'
 services:
   backend:
     build: ./backend
-    environment:
-      - NODE_ENV=production
-      - PORT=5000
-      - MONGO_URI=mongodb://mongo:27017/expense-splitter
-      - REDIS_URL=redis://redis:6379
-      - JWT_ACCESS_SECRET=${JWT_ACCESS_SECRET:-dev_access_secret}
-      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-dev_refresh_secret}
-      - CLIENT_URL=${CLIENT_URL:-http://localhost:5173}
-      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
-      - ANTHROPIC_CHAT_MODEL=${ANTHROPIC_CHAT_MODEL:-claude-opus-5}
-    depends_on:
-      - mongo
-      - redis
-    restart: unless-stopped
-    networks:
-      - app-network
-
-  mongo:
-    image: mongo:7
-    volumes:
-      - mongo-data:/data/db
-    restart: unless-stopped
-    networks:
-      - app-network
-
-  redis:
-    image: redis:7-alpine
-    volumes:
-      - redis-data:/data
+    env_file:
+      - ./backend/.env
     restart: unless-stopped
     networks:
       - app-network
@@ -45,10 +18,6 @@ services:
     restart: unless-stopped
     networks:
       - app-network
-
-volumes:
-  mongo-data:
-  redis-data:
 
 networks:
   app-network:
